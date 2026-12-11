@@ -763,7 +763,7 @@ class NativePlayer extends PlatformPlayer {
             ? gain.clamp(-12.0, 12.0).toDouble()
             : 0.0;
       }
-      await _applyAudioEqualizerGains().catchError((Object _) {});
+      await _applyAudioEqualizerGains();
     }
 
     if (synchronized) {
