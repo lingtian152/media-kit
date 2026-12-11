@@ -819,7 +819,7 @@ class NativePlayer extends PlatformPlayer {
         await _setPropertyFlag('audio-pitch-correction', false);
         // Divide by [state.pitch] to compensate the speed change caused by pitch shift.
         await _setPropertyString('af',
-            'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}');
+            'pili_eq,scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}');
       } else {
         // Pitch shift control is disabled.
 
@@ -875,6 +875,35 @@ class NativePlayer extends PlatformPlayer {
         // Pitch shift control is disabled.
         throw ArgumentError('[PlayerConfiguration.pitch] is false');
       }
+    }
+
+    if (synchronized) {
+      return lock.synchronized(function);
+    } else {
+      return function();
+    }
+  }
+
+  /// Updates the Rust PCM EQ through mpv's audio-filter command path.
+  @override
+  Future<void> setAudioEqualizer(List<double> gains, {bool synchronized = true}) {
+    if (gains.length != 10) {
+      throw ArgumentError.value(gains, 'gains', 'Exactly 10 band gains are required.');
+    }
+    if (gains.any((gain) => !gain.isFinite)) {
+      throw ArgumentError.value(gains, 'gains', 'All band gains must be finite.');
+    }
+
+    Future<void> function() async {
+      if (disposed) {
+        throw AssertionError('[Player] has been disposed');
+      }
+      await waitForPlayerInitialization;
+      await waitForVideoControllerInitializationIfAttached;
+      final argument = gains
+          .map((gain) => gain.clamp(-12.0, 12.0).toStringAsFixed(4))
+          .join(',');
+      await _command(['af-command', 'all', 'set-gains', argument]);
     }
 
     if (synchronized) {
@@ -2346,6 +2375,7 @@ class NativePlayer extends PlatformPlayer {
         'pause': 'yes',
         'keep-open': 'yes',
         'audio-display': 'no',
+        if (Platform.isAndroid) 'af': 'pili_eq',
         'network-timeout': '5',
         // https://github.com/mpv-player/mpv/commit/703f1588803eaa428e09c0e5547b26c0fff476a7
         // https://github.com/mpv-android/mpv-android/commit/9e5c3d8a630290fc41edb8b03aeafa3bc4c45955
