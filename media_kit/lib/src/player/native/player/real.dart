@@ -674,7 +674,7 @@ class NativePlayer extends PlatformPlayer {
             tempo: 'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}',
           ),
         );
-        await _applyAudioEqualizerGains();
+        await _applyAudioEqualizerGains().catchError((Object _) {});
       } else {
         // Pitch shift control is disabled.
 
@@ -716,7 +716,7 @@ class NativePlayer extends PlatformPlayer {
             tempo: 'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}',
           ),
         );
-        await _applyAudioEqualizerGains();
+        await _applyAudioEqualizerGains().catchError((Object _) {});
       } else {
         // Pitch shift control is disabled.
         throw ArgumentError('[PlayerConfiguration.pitch] is false');
@@ -740,7 +740,7 @@ class NativePlayer extends PlatformPlayer {
       throwIfDisposed();
       _audioFilterChain = filter;
       await _setPropertyString('af', _composeAudioFilter());
-      await _applyAudioEqualizerGains();
+      await _applyAudioEqualizerGains().catchError((Object _) {});
     }
 
     if (synchronized) {
@@ -769,7 +769,7 @@ class NativePlayer extends PlatformPlayer {
             ? gain.clamp(-12.0, 12.0).toDouble()
             : 0.0;
       }
-      await _applyAudioEqualizerGains();
+      await _applyAudioEqualizerGains().catchError((Object _) {});
     }
 
     if (synchronized) {
@@ -1253,6 +1253,9 @@ class NativePlayer extends PlatformPlayer {
               );
               if (!audioParamsController.isClosed) {
                 audioParamsController.add(state.audioParams);
+              }
+              if (Platform.isAndroid) {
+                _applyAudioEqualizerGains().catchError((Object _) {});
               }
             }
           case 'track-list':
