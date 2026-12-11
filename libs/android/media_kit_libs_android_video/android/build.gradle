@@ -63,6 +63,31 @@ task downloadDependencies(type: Exec) {
             ["url": "https://github.com/My-Responsitories/libmpv-android-video-build/releases/download/20260906/default-x86_64.jar", "sha256": "1caa6198de22808bd7f10fcff2923f5eb174cc42ef24569aeafb98c6597457a4", "destination": file("$buildDir/20260906/default-x86_64.jar")],
         ]
 
+        // Optional local libmpv artifacts built with the PiliPlus Rust PCM EQ.
+        // Set piliEqAndroidJarsDir to the directory containing the four JARs.
+        def localArtifactDir = project.findProperty("piliEqAndroidJarsDir")
+        if (localArtifactDir) {
+            def sourceDir = file(localArtifactDir.toString())
+            def expectedJars = [
+                "default-arm64-v8a.jar",
+                "default-armeabi-v7a.jar",
+                "default-x86.jar",
+                "default-x86_64.jar"
+            ]
+            expectedJars.each { jarName ->
+                def sourceFile = new File(sourceDir, jarName)
+                if (!sourceFile.isFile() || sourceFile.length() == 0) {
+                    throw new GradleException("Missing PiliPlus libmpv artifact: ${sourceFile}")
+                }
+                copy {
+                    from sourceFile
+                    into outputDir
+                }
+            }
+            println "Using PiliPlus Rust EQ libmpv artifacts from ${sourceDir}"
+            filesToDownload.clear()
+        }
+
         filesToDownload.each { fileInfo ->
             def destFile = fileInfo.destination
             if (destFile.exists()) {
