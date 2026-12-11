@@ -2431,11 +2431,14 @@ class NativePlayer extends PlatformPlayer {
         'linear-downscaling': 'no',
         'sigmoid-upscaling': 'no',
         'hdr-compute-peak': 'no',
-        if (AndroidHelper.isPhysicalDevice || AndroidHelper.APILevel > 25)
+        if (configuration.options?.containsKey('ao') != true &&
+            (AndroidHelper.isPhysicalDevice || AndroidHelper.APILevel > 25))
           'ao': 'opensles'
         // Disable audio output on older Android emulators with API Level < 25.
         // OpenSL ES audio output seems to be broken on some of these.
-        else if (AndroidHelper.isEmulator && AndroidHelper.APILevel <= 25)
+        else if (configuration.options?.containsKey('ao') != true &&
+            AndroidHelper.isEmulator &&
+            AndroidHelper.APILevel <= 25)
           'ao': 'null',
         'subs-fallback': 'yes',
         'subs-with-matching-audio': 'yes',
