@@ -9,3 +9,26 @@ Android package providing video (& audio) native libraries for [`package:media_k
 Copyright © 2021 & onwards, Hitesh Kumar Saini <<saini123hitesh@gmail.com>>
 
 This project & the work under this repository is governed by MIT license that can be found in the [LICENSE](./LICENSE) file.
+
+## Using a locally built PiliPlus Rust EQ libmpv
+
+The Android EQ API requires a custom libmpv binary containing the `pili_eq`
+filter. Build the four Android artifacts from
+[lingtian152/libmpv-android-video-build](https://github.com/lingtian152/libmpv-android-video-build)
+and download the workflow's JAR artifacts.
+
+For a local Flutter app build, add this property to
+`android/gradle.properties`, using the absolute path to the directory that
+contains all four JAR files:
+
+```properties
+piliEqAndroidJarsDir=/absolute/path/to/output
+```
+
+When the property is absent, this package keeps its existing native-branch
+artifact downloads. Do not enable the Android EQ API with those upstream
+artifacts: they do not contain the custom `pili_eq` filter.
+
+The custom Rust DSP component is GPL-3.0-only. Distributing custom libmpv JARs
+requires complying with that license and providing the corresponding source;
+this override is intended for the GPL-licensed PiliPlus build.
