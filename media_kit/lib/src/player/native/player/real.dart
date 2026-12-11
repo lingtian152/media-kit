@@ -72,6 +72,15 @@ void nativeEnsureInitialized({String? libmpv}) {
 ///
 /// {@endtemplate}
 class NativePlayer extends PlatformPlayer {
+  /// Creates a native player and waits for libmpv initialization.
+  static Future<NativePlayer> create({
+    PlayerConfiguration configuration = const PlayerConfiguration(),
+  }) async {
+    final player = NativePlayer(configuration: configuration);
+    await player.waitForPlayerInitialization;
+    return player;
+  }
+
   /// {@macro native_player}
   NativePlayer({required super.configuration})
       : mpv = generated.MPV(DynamicLibrary.open(NativeLibrary.path)) {
@@ -2338,6 +2347,7 @@ class NativePlayer extends PlatformPlayer {
         // Set --vid=no by default to prevent redundant video decoding.
         // [VideoController] internally sets --vid=auto upon attachment to enable video rendering & decoding.
         if (!test) 'vid': 'no',
+        ...?configuration.options,
       };
 
       if (Platform.isAndroid &&
