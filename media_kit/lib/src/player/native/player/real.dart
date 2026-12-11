@@ -1249,6 +1249,19 @@ class NativePlayer extends PlatformPlayer {
   /// * https://mpv.io/manual/master/#options
   /// * https://mpv.io/manual/master/#properties
   ///
+  /// Sets HTTP request headers used when loading media.
+  Future<void> setMediaHeader({
+    String? userAgent,
+    String? referer,
+  }) async {
+    if (userAgent != null) {
+      await setProperty('user-agent', userAgent);
+    }
+    if (referer != null) {
+      await setProperty('referrer', referer);
+    }
+  }
+
   Future<void> setProperty(
     String property,
     String value, {
