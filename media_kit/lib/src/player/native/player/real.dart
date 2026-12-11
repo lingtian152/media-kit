@@ -1685,6 +1685,11 @@ class NativePlayer extends PlatformPlayer {
         if (!audioParamsController.isClosed) {
           audioParamsController.add(state.audioParams);
         }
+        // The audio output chain is now active; reapply gains if it was
+        // created after the caller configured the EQ while the player was idle.
+        if (Platform.isAndroid) {
+          _applyAudioEqualizerGains().catchError((Object _) {});
+        }
       }
       if (prop.ref.name.cast<Utf8>().toDartString() == 'audio-bitrate' &&
           prop.ref.format == generated.mpv_format.MPV_FORMAT_DOUBLE) {
