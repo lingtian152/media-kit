@@ -26,6 +26,11 @@ upstream default behavior.
 Do not enable the Android EQ API against the upstream binaries: they do not
 contain the custom `pili_eq` filter.
 
+The custom Rust DSP component is licensed under GPL-3.0-only. Distributing
+custom libmpv JARs therefore requires complying with that license and providing
+the corresponding source; this override is intended for the GPL-licensed
+PiliPlus build.
+
 ## License
 
 Copyright © 2021 & onwards, Hitesh Kumar Saini <<saini123hitesh@gmail.com>>
