@@ -818,8 +818,12 @@ class NativePlayer extends PlatformPlayer {
         // Since, it also alters the actual [speed], the scaletempo:scale is divided by the same value of [pitch] to compensate the speed change.
         await _setPropertyFlag('audio-pitch-correction', false);
         // Divide by [state.pitch] to compensate the speed change caused by pitch shift.
+        final eqPrefix = Platform.isAndroid ? 'pili_eq,' : '';
         await _setPropertyString('af',
-            'pili_eq,scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}');
+            '${eqPrefix}scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}');
+        if (Platform.isAndroid) {
+          await _applyAudioEqualizerGains();
+        }
       } else {
         // Pitch shift control is disabled.
 
@@ -869,8 +873,12 @@ class NativePlayer extends PlatformPlayer {
         await _setPropertyFlag('audio-pitch-correction', false);
         await _setPropertyDouble('speed', pitch);
         // Divide by [state.pitch] to compensate the speed change caused by pitch shift.
+        final eqPrefix = Platform.isAndroid ? 'pili_eq,' : '';
         await _setPropertyString('af',
-            'pili_eq,scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}');
+            '${eqPrefix}scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}');
+        if (Platform.isAndroid) {
+          await _applyAudioEqualizerGains();
+        }
       } else {
         // Pitch shift control is disabled.
         throw ArgumentError('[PlayerConfiguration.pitch] is false');
@@ -882,6 +890,13 @@ class NativePlayer extends PlatformPlayer {
     } else {
       return function();
     }
+  }
+
+  Future<void> _applyAudioEqualizerGains() async {
+    final argument = _audioEqualizerGains
+        .map((gain) => gain.toStringAsFixed(4))
+        .join(',');
+    await _command(['af-command', 'all', 'set-gains', argument]);
   }
 
   /// Updates the Rust PCM EQ through mpv's audio-filter command path.
@@ -900,10 +915,10 @@ class NativePlayer extends PlatformPlayer {
       }
       await waitForPlayerInitialization;
       await waitForVideoControllerInitializationIfAttached;
-      final argument = gains
-          .map((gain) => gain.clamp(-12.0, 12.0).toStringAsFixed(4))
-          .join(',');
-      await _command(['af-command', 'all', 'set-gains', argument]);
+      _audioEqualizerGains = gains
+          .map((gain) => gain.clamp(-12.0, 12.0))
+          .toList(growable: false);
+      await _applyAudioEqualizerGains();
     }
 
     if (synchronized) {
@@ -2619,6 +2634,9 @@ class NativePlayer extends PlatformPlayer {
     calloc.free(arr);
     pointers.forEach(calloc.free);
   }
+
+  /// Last requested EQ curve, reapplied when mpv rebuilds the audio filter chain.
+  List<double> _audioEqualizerGains = List<double>.filled(10, 0.0);
 
   /// Generated libmpv C API bindings.
   final generated.MPV mpv;
