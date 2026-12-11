@@ -916,7 +916,7 @@ class NativePlayer extends PlatformPlayer {
       await waitForPlayerInitialization;
       await waitForVideoControllerInitializationIfAttached;
       _audioEqualizerGains = gains
-          .map((gain) => gain.clamp(-12.0, 12.0))
+          .map((gain) => gain.clamp(-12.0, 12.0).toDouble())
           .toList(growable: false);
       await _applyAudioEqualizerGains();
     }
