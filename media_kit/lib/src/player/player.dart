@@ -243,6 +243,14 @@ class Player {
     return platform?.setPitch(pitch);
   }
 
+  /// Sets the ten native PCM equalizer bands in dB.
+  ///
+  /// Requires the PiliPlus Android libmpv build with the Rust EQ filter.
+  /// Gains are clamped by the native DSP to +/-12 dB.
+  Future<void> setAudioEqualizer(List<double> gains) async {
+    return platform?.setAudioEqualizer(gains);
+  }
+
   /// Enables or disables shuffle for [Player].
   /// Default is `false`.
   Future<void> setShuffle(bool shuffle) async {
