@@ -668,12 +668,9 @@ class NativePlayer extends PlatformPlayer {
         // Since, it also alters the actual [speed], the scaletempo:scale is divided by the same value of [pitch] to compensate the speed change.
         await _setPropertyFlag('audio-pitch-correction', false);
         // Divide by [state.pitch] to compensate the speed change caused by pitch shift.
-        await _setPropertyString(
-          'af',
-          _composeAudioFilter(
-            tempo: 'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}',
-          ),
-        );
+        _audioTempoFilter =
+            'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}';
+        await _setPropertyString('af', _composeAudioFilter());
         await _applyAudioEqualizerGains().catchError((Object _) {});
       } else {
         // Pitch shift control is disabled.
@@ -710,12 +707,9 @@ class NativePlayer extends PlatformPlayer {
         await _setPropertyFlag('audio-pitch-correction', false);
         await _setPropertyDouble('speed', pitch);
         // Divide by [state.pitch] to compensate the speed change caused by pitch shift.
-        await _setPropertyString(
-          'af',
-          _composeAudioFilter(
-            tempo: 'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}',
-          ),
-        );
+        _audioTempoFilter =
+            'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}';
+        await _setPropertyString('af', _composeAudioFilter());
         await _applyAudioEqualizerGains().catchError((Object _) {});
       } else {
         // Pitch shift control is disabled.
@@ -779,10 +773,11 @@ class NativePlayer extends PlatformPlayer {
     }
   }
 
-  String _composeAudioFilter({String? tempo}) {
+  String _composeAudioFilter() {
     final filters = <String>[
       if (_audioFilterChain.isNotEmpty) _audioFilterChain,
-      if (tempo != null && tempo.isNotEmpty) tempo,
+      if (_audioTempoFilter != null && _audioTempoFilter!.isNotEmpty)
+        _audioTempoFilter!,
     ];
     return filters.join(',');
   }
@@ -1926,6 +1921,7 @@ class NativePlayer extends PlatformPlayer {
   final Lock lock = Lock();
 
   String _audioFilterChain = '';
+  String? _audioTempoFilter;
   final List<double> _audioEqualizerGains = List<double>.filled(10, 0.0);
 
   /// Whether the [NativePlayer] is initialized for unit-testing.
