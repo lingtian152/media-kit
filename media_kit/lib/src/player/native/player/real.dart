@@ -901,12 +901,23 @@ class NativePlayer extends PlatformPlayer {
 
   /// Updates the Rust PCM EQ through mpv's audio-filter command path.
   @override
-  Future<void> setAudioEqualizer(List<double> gains, {bool synchronized = true}) {
+  Future<void> setAudioEqualizer(
+    List<double> gains, {
+    bool synchronized = true,
+  }) {
     if (gains.length != 10) {
-      throw ArgumentError.value(gains, 'gains', 'Exactly 10 band gains are required.');
+      throw ArgumentError.value(
+        gains,
+        'gains',
+        'Exactly 10 band gains are required.',
+      );
     }
     if (gains.any((gain) => !gain.isFinite)) {
-      throw ArgumentError.value(gains, 'gains', 'All band gains must be finite.');
+      throw ArgumentError.value(
+        gains,
+        'gains',
+        'All band gains must be finite.',
+      );
     }
 
     Future<void> function() async {
