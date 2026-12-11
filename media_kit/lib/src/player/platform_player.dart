@@ -253,6 +253,13 @@ abstract class PlatformPlayer {
     );
   }
 
+  /// Sets ten native PCM equalizer band gains in dB (Android custom libmpv).
+  Future<void> setAudioEqualizer(List<double> gains) {
+    throw UnsupportedError(
+      'Native PCM equalizer is available only in the PiliPlus Android libmpv build.',
+    );
+  }
+
   Future<void> setShuffle(bool shuffle) {
     throw UnimplementedError(
       '[PlatformPlayer.shuffle] is not implemented',
