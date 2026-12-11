@@ -513,6 +513,9 @@ class PlayerConfiguration {
   /// Learn more: https://ffmpeg.org/ffmpeg-protocols.html#Protocol-Options
   final List<String> protocolWhitelist;
 
+  /// Additional mpv options applied before `mpv_initialize`.
+  final Map<String, String>? options;
+
   /// {@macro player_configuration}
   const PlayerConfiguration({
     this.vo = 'null',
@@ -526,6 +529,7 @@ class PlayerConfiguration {
     this.libassAndroidFont,
     this.libassAndroidFontName,
     this.logLevel = MPVLogLevel.error,
+    this.options,
     this.bufferSize = 32 * 1024 * 1024,
     this.protocolWhitelist = const [
       'udp',
