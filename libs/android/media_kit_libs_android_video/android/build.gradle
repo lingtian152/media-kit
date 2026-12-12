@@ -64,14 +64,13 @@ task downloadDependencies(type: Exec) {
         ]
 
         // Optional local libmpv artifacts built with the PiliPlus Rust PCM EQ.
-        // Set piliEqAndroidJarsDir to the directory containing the four JARs.
+        // Set piliEqAndroidJarsDir to the directory containing the three APK ABIs.
         def localArtifactDir = project.findProperty("piliEqAndroidJarsDir")
         if (localArtifactDir) {
             def sourceDir = file(localArtifactDir.toString())
             def expectedJars = [
                 "default-arm64-v8a.jar",
                 "default-armeabi-v7a.jar",
-                "default-x86.jar",
                 "default-x86_64.jar"
             ]
             expectedJars.each { jarName ->
