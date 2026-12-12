@@ -668,10 +668,10 @@ class NativePlayer extends PlatformPlayer {
         // Since, it also alters the actual [speed], the scaletempo:scale is divided by the same value of [pitch] to compensate the speed change.
         await _setPropertyFlag('audio-pitch-correction', false);
         // Divide by [state.pitch] to compensate the speed change caused by pitch shift.
-        await _setPropertyString(
-          'af',
-          'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}',
-        );
+        _audioTempoFilter =
+            'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}';
+        await _setPropertyString('af', _composeAudioFilter());
+        await _applyAudioEqualizerGains().catchError((Object _) {});
       } else {
         // Pitch shift control is disabled.
 
@@ -707,10 +707,10 @@ class NativePlayer extends PlatformPlayer {
         await _setPropertyFlag('audio-pitch-correction', false);
         await _setPropertyDouble('speed', pitch);
         // Divide by [state.pitch] to compensate the speed change caused by pitch shift.
-        await _setPropertyString(
-          'af',
-          'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}',
-        );
+        _audioTempoFilter =
+            'scaletempo:scale=${(state.rate / state.pitch).toStringAsFixed(8)}';
+        await _setPropertyString('af', _composeAudioFilter());
+        await _applyAudioEqualizerGains().catchError((Object _) {});
       } else {
         // Pitch shift control is disabled.
         throw ArgumentError('[PlayerConfiguration.pitch] is false');
@@ -722,6 +722,72 @@ class NativePlayer extends PlatformPlayer {
     } else {
       return function();
     }
+  }
+
+  /// Sets the base mpv audio filter chain. Playback-rate filters are
+  /// appended without discarding this chain.
+  Future<void> setAudioFilter(
+    String filter, {
+    bool synchronized = true,
+  }) {
+    Future<void> function() async {
+      throwIfDisposed();
+      _audioFilterChain = filter;
+      await _setPropertyString('af', _composeAudioFilter());
+      await _applyAudioEqualizerGains().catchError((Object _) {});
+    }
+
+    if (synchronized) {
+      return lock.synchronized(function);
+    } else {
+      return function();
+    }
+  }
+
+  /// Sets ten native PCM equalizer bands in dB.
+  ///
+  /// The Rust DSP clamps each band to +/-12 dB. This command is available
+  /// when the Android libmpv build includes the `pili_eq` filter.
+  Future<void> setAudioEqualizer(
+    List<double> gains, {
+    bool synchronized = true,
+  }) {
+    Future<void> function() async {
+      throwIfDisposed();
+      if (gains.length != 10) {
+        throw ArgumentError.value(gains.length, 'gains.length', 'Must be 10');
+      }
+      for (var i = 0; i < 10; i++) {
+        final gain = gains[i];
+        _audioEqualizerGains[i] = gain.isFinite
+            ? gain.clamp(-12.0, 12.0).toDouble()
+            : 0.0;
+      }
+      await _applyAudioEqualizerGains();
+    }
+
+    if (synchronized) {
+      return lock.synchronized(function);
+    } else {
+      return function();
+    }
+  }
+
+  String _composeAudioFilter() {
+    final filters = <String>[
+      if (_audioFilterChain.isNotEmpty) _audioFilterChain,
+      if (_audioTempoFilter != null && _audioTempoFilter!.isNotEmpty)
+        _audioTempoFilter!,
+    ];
+    return filters.join(',');
+  }
+
+  Future<void> _applyAudioEqualizerGains() async {
+    if (!Platform.isAndroid) return;
+    final argument = _audioEqualizerGains
+        .map((gain) => gain.toStringAsFixed(4))
+        .join(',');
+    await command(['af-command', 'all', 'set-gains', argument]);
   }
 
   /// Enables or disables shuffle for [Player]. Default is `false`.
@@ -1182,6 +1248,9 @@ class NativePlayer extends PlatformPlayer {
               );
               if (!audioParamsController.isClosed) {
                 audioParamsController.add(state.audioParams);
+              }
+              if (Platform.isAndroid) {
+                _applyAudioEqualizerGains().catchError((Object _) {});
               }
             }
           case 'track-list':
@@ -1850,6 +1919,10 @@ class NativePlayer extends PlatformPlayer {
 
   /// Synchronization & mutual exclusion between methods of this class.
   final Lock lock = Lock();
+
+  String _audioFilterChain = '';
+  String? _audioTempoFilter;
+  final List<double> _audioEqualizerGains = List<double>.filled(10, 0.0);
 
   /// Whether the [NativePlayer] is initialized for unit-testing.
   @visibleForTesting
