@@ -67,7 +67,10 @@ task downloadDependencies(type: Exec) {
         // Set piliEqAndroidJarsDir to the directory containing the three APK ABIs.
         def localArtifactDir = project.findProperty("piliEqAndroidJarsDir")
         if (localArtifactDir) {
-            def sourceDir = file(localArtifactDir.toString())
+            def sourcePath = new File(localArtifactDir.toString())
+            def sourceDir = sourcePath.isAbsolute()
+                ? sourcePath
+                : new File(rootProject.projectDir, localArtifactDir.toString())
             def expectedJars = [
                 "default-arm64-v8a.jar": "6eac043e22019897537e6592d73a0f195d7145c23c525fae2fc4e949469ada5f",
                 "default-armeabi-v7a.jar": "f1b532be508dac3505426f5f9aedc749e0141c49c8c746694f49658a4496a893",
